@@ -139,6 +139,10 @@ function buildOfficial(d){
   return finishTpl(t);
 }
 const TPL = { app2025:T }; for(const d of OFFICIAL) TPL[d.id] = buildOfficial(d);
+// vị trí ghi kết quả từng phần trên ảnh phiếu (mm): [x, y, căn lề]
+const HDR = { app2025:{ p1:[197,99.5,'right'], p2:[197,161.5,'right'], p3:[197,195.5,'right'] },
+  qm1239:{ p1:[45,99.4], p2:[45,161.4], p3:[45,200.3] }, qmA4kt:{ p1:[45,99.4], p2:[45,161.2], p3:[45,200.3] },
+  bgd1239:{ p1:[40,96.9], p2:[40,161.8], p3:[40,203.9] }, cv1239diem:{ p1:[45,111], p2:[45,173.4], p3:[45,213.6] } };
 const tplOf = p => TPL[p?.paper] || T;
 
 function drawSheet(ctx, s){
@@ -630,6 +634,18 @@ function drawOverlay(cv, img, rec, p){
     if(rec.ans.p3c?.[q] && rec.ans.p3c[q].join('').replace(/\*/g,'?') === rec.ans.p3[q]) col.forEach((opts,ci) => { const v = rec.ans.p3c[q][ci]; circ(opts.find(o => o.v === v), !k ? B : ok ? G : R); });
     const last = T.p3[q][3][T.p3[q][3].length-1], first = T.p3[q][0][0];
     const cx = (first.x + last.x)/2*PX, cy = (last.y + T.r + 4)*PX; x.fillStyle = !k ? B : ok ? G : R; x.fillText((rec.ans.p3[q] || '(trống)') + (k ? (ok ? ' ✓' : ' ✗') : ''), cx, cy); }
+  // kết quả từng phần cạnh chữ PHẦN I, II, III in trên phiếu
+  const hd = HDR[T.id];
+  if(k && hd){
+    const g = grade(rec.ans, k, c), fs = Math.round(PX*4.2);
+    const lab = (pos, txt) => { if(!pos) return; const [hx, hy, al] = pos; x.font = `bold ${fs}px Arial`; x.textBaseline = 'middle';
+      const tw = x.measureText(txt).width, pad = fs*0.35, bx = al === 'right' ? hx*PX - tw - 2*pad : hx*PX, by = hy*PX - fs*0.75;
+      x.fillStyle = 'rgba(255,255,255,.95)'; x.fillRect(bx, by, tw + 2*pad, fs*1.5); x.strokeStyle = '#0b35c9'; x.lineWidth = Math.max(1.5, PX*0.3); x.strokeRect(bx, by, tw + 2*pad, fs*1.5);
+      x.fillStyle = '#0b1a5c'; x.textAlign = 'left'; x.fillText(txt, bx + pad, hy*PX); };
+    if(c.n1) lab(hd.p1, `${g.c1}/${c.n1} câu đúng · ${fmt(g.s1)} điểm`);
+    if(c.n2) lab(hd.p2, `${fmt(g.s2)} điểm`);
+    if(c.n3) lab(hd.p3, `${g.c3}/${c.n3} câu đúng · ${fmt(g.s3)} điểm`);
+  }
   // ô tóm tắt góc trái trên
   if(k){
     const g = grade(rec.ans, k, c), tot = g.tn + (+rec.tl || 0), parts = [];
@@ -648,9 +664,9 @@ function answerEditor(rec, p){
   const k = keyFor(p, rec.ans.made), c = p.cfg, g = grade(rec.ans, k, c), un = rec.ans.un || {};
   const cls = (ok, u) => (k ? (ok ? 'ok' : 'bad') : '') + (u ? ' un' : '');
   return `
-  ${c.n1 ? `<h3 class="ph"><span>Phần I</span><span class="pr">${k ? `${g.c1}/${c.n1} câu đúng · <b>${fmt(g.s1)} điểm</b>` : ''}</span></h3><div class="chips">${Array.from({length:c.n1},(_,q)=>`<button class="chip ${cls(g.ok1[q], un.p1?.[q])}" data-a="e1" data-q="${q}">${q+1}·${esc(rec.ans.p1[q] || '–')}${k && !g.ok1[q] && k.p1[q] ? '<small>→' + esc(k.p1[q]) + '</small>' : ''}</button>`).join('')}</div>` : ''}
-  ${c.n2 ? `<h3 class="ph"><span>Phần II</span><span class="pr">${k ? `<b>${fmt(g.s2)} điểm</b>` : ''}</span></h3>${Array.from({length:c.n2},(_,q)=>`<div class="p2q"><span>Câu ${q+1}</span>${[0,1,2,3].map(i=>`<button class="chip ${cls(g.ok2[q]?.[i], un.p2?.[q]?.[i])}" data-a="e2" data-q="${q}" data-i="${i}">${'abcd'[i]}) ${esc(rec.ans.p2[q][i] || '–')}</button>`).join('')}</div>`).join('')}` : ''}
-  ${c.n3 ? `<h3 class="ph"><span>Phần III</span><span class="pr">${k ? `${g.c3}/${c.n3} câu đúng · <b>${fmt(g.s3)} điểm</b>` : ''}</span></h3><div class="grid3">${Array.from({length:c.n3},(_,q)=>`<div><label for="e3_${q}">Câu ${q+1}${k && k.p3[q] ? ' (đ/a ' + esc(k.p3[q]) + ')' : ''}</label><input id="e3_${q}" data-a3="${q}" class="${cls(g.ok3[q], un.p3?.[q])}" inputmode="decimal" value="${esc(rec.ans.p3[q])}" style="${k ? (g.ok3[q] ? 'border-color:var(--ok)' : 'border-color:var(--bad)') : ''}"></div>`).join('')}</div>` : ''}
+  ${c.n1 ? `<h3 class="ph"><span>Phần I</span></h3><div class="chips">${Array.from({length:c.n1},(_,q)=>`<button class="chip ${cls(g.ok1[q], un.p1?.[q])}" data-a="e1" data-q="${q}">${q+1}·${esc(rec.ans.p1[q] || '–')}${k && !g.ok1[q] && k.p1[q] ? '<small>→' + esc(k.p1[q]) + '</small>' : ''}</button>`).join('')}</div>` : ''}
+  ${c.n2 ? `<h3 class="ph"><span>Phần II</span></h3>${Array.from({length:c.n2},(_,q)=>`<div class="p2q"><span>Câu ${q+1}</span>${[0,1,2,3].map(i=>`<button class="chip ${cls(g.ok2[q]?.[i], un.p2?.[q]?.[i])}" data-a="e2" data-q="${q}" data-i="${i}">${'abcd'[i]}) ${esc(rec.ans.p2[q][i] || '–')}</button>`).join('')}</div>`).join('')}` : ''}
+  ${c.n3 ? `<h3 class="ph"><span>Phần III</span></h3><div class="grid3">${Array.from({length:c.n3},(_,q)=>`<div><label for="e3_${q}">Câu ${q+1}${k && k.p3[q] ? ' (đ/a ' + esc(k.p3[q]) + ')' : ''}</label><input id="e3_${q}" data-a3="${q}" class="${cls(g.ok3[q], un.p3?.[q])}" inputmode="decimal" value="${esc(rec.ans.p3[q])}" style="${k ? (g.ok3[q] ? 'border-color:var(--ok)' : 'border-color:var(--bad)') : ''}"></div>`).join('')}</div>` : ''}
   <p class="mut">Bấm vào ô để sửa nếu app đọc sai. Ô viền nét đứt là chỗ app chưa chắc.</p>`;
 }
 async function viewPaperCommon(rec, isNew){

@@ -58,6 +58,9 @@ input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:44px;bor
 .live{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:3/4}
 .live video,.live canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .lhint{position:absolute;left:0;right:0;bottom:0;padding:10px;background:rgba(0,0,0,.6);color:#fff;text-align:center;font-weight:600}
+.ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:2px solid var(--line);padding-bottom:4px}
+.ph .pr{font-size:15px;font-weight:500;color:var(--mut);white-space:nowrap}
+.ph .pr b{color:var(--acc);font-size:17px}
 .imgwrap{overflow:auto;border-radius:12px;border:1px solid var(--line);background:#fff;max-height:78vh}
 .imgwrap canvas{display:block;width:100%}
 .imgwrap.zoom canvas{width:220%}
@@ -645,9 +648,9 @@ function answerEditor(rec, p){
   const k = keyFor(p, rec.ans.made), c = p.cfg, g = grade(rec.ans, k, c), un = rec.ans.un || {};
   const cls = (ok, u) => (k ? (ok ? 'ok' : 'bad') : '') + (u ? ' un' : '');
   return `
-  ${c.n1 ? `<h3>Phần I · ${fmt(g.s1)} điểm</h3><div class="chips">${Array.from({length:c.n1},(_,q)=>`<button class="chip ${cls(g.ok1[q], un.p1?.[q])}" data-a="e1" data-q="${q}">${q+1}·${esc(rec.ans.p1[q] || '–')}${k && !g.ok1[q] && k.p1[q] ? '<small>→' + esc(k.p1[q]) + '</small>' : ''}</button>`).join('')}</div>` : ''}
-  ${c.n2 ? `<h3>Phần II · ${fmt(g.s2)} điểm</h3>${Array.from({length:c.n2},(_,q)=>`<div class="p2q"><span>Câu ${q+1}</span>${[0,1,2,3].map(i=>`<button class="chip ${cls(g.ok2[q]?.[i], un.p2?.[q]?.[i])}" data-a="e2" data-q="${q}" data-i="${i}">${'abcd'[i]}) ${esc(rec.ans.p2[q][i] || '–')}</button>`).join('')}</div>`).join('')}` : ''}
-  ${c.n3 ? `<h3>Phần III · ${fmt(g.s3)} điểm</h3><div class="grid3">${Array.from({length:c.n3},(_,q)=>`<div><label for="e3_${q}">Câu ${q+1}${k && k.p3[q] ? ' (đ/a ' + esc(k.p3[q]) + ')' : ''}</label><input id="e3_${q}" data-a3="${q}" class="${cls(g.ok3[q], un.p3?.[q])}" inputmode="decimal" value="${esc(rec.ans.p3[q])}" style="${k ? (g.ok3[q] ? 'border-color:var(--ok)' : 'border-color:var(--bad)') : ''}"></div>`).join('')}</div>` : ''}
+  ${c.n1 ? `<h3 class="ph"><span>Phần I</span><span class="pr">${k ? `${g.c1}/${c.n1} câu đúng · <b>${fmt(g.s1)} điểm</b>` : ''}</span></h3><div class="chips">${Array.from({length:c.n1},(_,q)=>`<button class="chip ${cls(g.ok1[q], un.p1?.[q])}" data-a="e1" data-q="${q}">${q+1}·${esc(rec.ans.p1[q] || '–')}${k && !g.ok1[q] && k.p1[q] ? '<small>→' + esc(k.p1[q]) + '</small>' : ''}</button>`).join('')}</div>` : ''}
+  ${c.n2 ? `<h3 class="ph"><span>Phần II</span><span class="pr">${k ? `<b>${fmt(g.s2)} điểm</b>` : ''}</span></h3>${Array.from({length:c.n2},(_,q)=>`<div class="p2q"><span>Câu ${q+1}</span>${[0,1,2,3].map(i=>`<button class="chip ${cls(g.ok2[q]?.[i], un.p2?.[q]?.[i])}" data-a="e2" data-q="${q}" data-i="${i}">${'abcd'[i]}) ${esc(rec.ans.p2[q][i] || '–')}</button>`).join('')}</div>`).join('')}` : ''}
+  ${c.n3 ? `<h3 class="ph"><span>Phần III</span><span class="pr">${k ? `${g.c3}/${c.n3} câu đúng · <b>${fmt(g.s3)} điểm</b>` : ''}</span></h3><div class="grid3">${Array.from({length:c.n3},(_,q)=>`<div><label for="e3_${q}">Câu ${q+1}${k && k.p3[q] ? ' (đ/a ' + esc(k.p3[q]) + ')' : ''}</label><input id="e3_${q}" data-a3="${q}" class="${cls(g.ok3[q], un.p3?.[q])}" inputmode="decimal" value="${esc(rec.ans.p3[q])}" style="${k ? (g.ok3[q] ? 'border-color:var(--ok)' : 'border-color:var(--bad)') : ''}"></div>`).join('')}</div>` : ''}
   <p class="mut">Bấm vào ô để sửa nếu app đọc sai. Ô viền nét đứt là chỗ app chưa chắc.</p>`;
 }
 async function viewPaperCommon(rec, isNew){
